@@ -1,6 +1,12 @@
-from django.urls import path
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
 from . import views
 
+# If using viewsets
+router = DefaultRouter()
+# router.register(r'questions', views.QuestionViewSet)
+
 urlpatterns = [
-    # Define your app-specific URLs here
+    path('', include(router.urls)),
+    # path('questions/', views.QuestionList.as_view()),
 ]
