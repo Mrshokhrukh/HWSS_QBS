@@ -1,83 +1,67 @@
 from django.db import models
 
-# Model for Question Sets
 class QuestionSet(models.Model):
-    STATUS_CHOICES = (
-        ('Active', 'Active'),
-        ('Inactive', 'Inactive'),
-        ('Disabled', 'Disabled'),
-    )
-    name = models.CharField(max_length=100, unique=True)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Active')
+    STATUS_CHOICES = [
+        ('active', 'Active'),
+        ('inactive', 'Inactive'),
+        ('disabled', 'Disabled'),
+    ]
+    name = models.CharField(max_length=100)
+    status = models.CharField(max_length=8, choices=STATUS_CHOICES, default='active')
 
     def __str__(self):
         return self.name
 
-# Model for Questions
 class Question(models.Model):
-    ANSWER_TYPES = (
-        ('boolean', 'Yes/No (boolean)'),
-        ('radio', 'Not At All/../../Nearly Everyday (Radio)'),
-        ('text', 'Open text field'),
-    )
-    question_set = models.ForeignKey(QuestionSet, on_delete=models.CASCADE)
-    question_text = models.TextField()
-    answer_type = models.CharField(max_length=20, choices=ANSWER_TYPES)
-    icon = models.ImageField(upload_to='question_icons/', blank=True, null=True)
+    ANSWER_TYPE_CHOICES = [
+        ('boolean', 'Yes/No'),
+        ('radio', 'Not At All/.../Nearly Everyday'),
+        ('text', 'Open Text Field'),
+    ]
+    question_set = models.ForeignKey(QuestionSet, on_delete=models.CASCADE, related_name='questions')
+    text = models.TextField()
+    answer_type = models.CharField(max_length=10, choices=ANSWER_TYPE_CHOICES)
+    icon = models.ImageField(upload_to='question_icons/', null=True, blank=True)
 
     def __str__(self):
-        return self.question_text[:50]
+        return self.text
 
-# Model for Test Types
+class AnswerOption(models.Model):
+    question = models.ForeignKey(Question, on_delete=models.CASCADE, related_name='answers')
+    option = models.CharField(max_length=255)
+    points = models.IntegerField()
+
+    def __str__(self):
+        return f"{self.option} ({self.points} points)"
+
 class TestType(models.Model):
-    STATUS_CHOICES = (
-        ('Active', 'Active'),
-        ('Inactive', 'Inactive'),
-        ('Disabled', 'Disabled'),
-    )
-    name = models.CharField(max_length=100, unique=True)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Active')
-    question_sets = models.ManyToManyField(QuestionSet, through='TestTypeQuestionSet')
+    STATUS_CHOICES = [
+        ('active', 'Active'),
+        ('inactive', 'Inactive'),
+        ('disabled', 'Disabled'),
+    ]
+    name = models.CharField(max_length=100)
+    status = models.CharField(max_length=8, choices=STATUS_CHOICES, default='active')
+    question_sets = models.ManyToManyField(QuestionSet, related_name='test_types')
 
     def __str__(self):
         return self.name
 
-# Model to associate TestType with QuestionSet and maintain sequence
-class TestTypeQuestionSet(models.Model):
-    test_type = models.ForeignKey(TestType, on_delete=models.CASCADE)
-    question_set = models.ForeignKey(QuestionSet, on_delete=models.CASCADE)
-    sequence = models.PositiveIntegerField()
-
-    class Meta:
-        unique_together = ('test_type', 'question_set')
-
-# Model for Substances in ASSIST question set
 class Substance(models.Model):
-    name = models.CharField(max_length=100, unique=True)
+    name = models.CharField(max_length=255)
+    question_set = models.ForeignKey(QuestionSet, on_delete=models.CASCADE, related_name='substances')
 
     def __str__(self):
         return self.name
 
-# Model for Answers in ASSIST question set
-class Answer(models.Model):
-    SUBSTANCE_CHOICES = (
-        ('Alcohol', 'Alcohol'),
-        ('Tobacco', 'Tobacco'),
-        ('Cannabis', 'Cannabis'),
-        ('Other', 'Other'),
-    )
-    QUESTION_TYPES = (
-        ('boolean', 'Yes/No (boolean)'),
-        ('radio', 'Not At All/../../Nearly Everyday (Radio)'),
-        ('text', 'Open text field'),
-    )
-    question = models.ForeignKey(Question, related_name='answers', on_delete=models.CASCADE)
-    substance = models.ForeignKey(Substance, on_delete=models.CASCADE, null=True, blank=True)
-    other_substance = models.CharField(max_length=100, blank=True, null=True)
-    age_group = models.CharField(max_length=10)
-    answer_type = models.CharField(max_length=20, choices=QUESTION_TYPES)
-    answer_text = models.TextField()
-    score = models.IntegerField()
+class SubstanceAnswerOption(AnswerOption):
+    AGE_GROUP_CHOICES = [
+        ('14_and_below', '14 and Below'),
+        ('15_to_17', '15 to 17'),
+        ('18_and_above', '18 and Above'),
+    ]
+    substance = models.ForeignKey(Substance, on_delete=models.CASCADE, related_name='answers')
+    age_group = models.CharField(max_length=12, choices=AGE_GROUP_CHOICES)
 
     def __str__(self):
-        return self.answer_text[:50]
+        return f"{self.substance.name} - {self.option} ({self.age_group})"

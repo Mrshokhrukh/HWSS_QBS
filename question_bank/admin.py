@@ -1,39 +1,38 @@
 from django.contrib import admin
-from .models import QuestionSet, Question, TestType, Substance, Answer
+from .models import QuestionSet, Question, AnswerOption, TestType, Substance, SubstanceAnswerOption
 
-# Inline admin for Answers to allow dynamic addition based on question type
-class AnswerInline(admin.TabularInline):
-    model = Answer
+class AnswerOptionInline(admin.TabularInline):
+    model = AnswerOption
     extra = 1
 
-# Admin for QuestionSet
 @admin.register(QuestionSet)
 class QuestionSetAdmin(admin.ModelAdmin):
     list_display = ('id', 'name', 'status')
+    list_filter = ('status',)
+    search_fields = ('name',)
 
-# Admin for Questions with dynamic handling for ASSIST answers
 @admin.register(Question)
 class QuestionAdmin(admin.ModelAdmin):
-    list_display = ('id', 'question_text_short', 'question_set', 'answer_type')
-    inlines = [AnswerInline]
+    inlines = [AnswerOptionInline,]
+    list_display = ('id', 'text', 'question_set', 'answer_type')
+    list_filter = ('question_set', 'answer_type')
+    search_fields = ('text',)
 
-    def question_text_short(self, obj):
-        return obj.question_text[:50]
-
-# Admin for TestType with a custom form to handle sequence of question sets
 @admin.register(TestType)
 class TestTypeAdmin(admin.ModelAdmin):
     list_display = ('id', 'name', 'status')
+    list_filter = ('status',)
+    search_fields = ('name',)
+    filter_horizontal = ('question_sets',)
 
-# Admin for Substance, specific to ASSIST
 @admin.register(Substance)
 class SubstanceAdmin(admin.ModelAdmin):
     list_display = ('id', 'name')
+    search_fields = ('name',)
+    list_filter = ('question_set',)
 
-# Admin for Answers, showing details and allowing for scoring adjustments
-@admin.register(Answer)
-class AnswerAdmin(admin.ModelAdmin):
-    list_display = ('id', 'question', 'substance', 'age_group', 'answer_text_short', 'score')
-
-    def answer_text_short(self, obj):
-        return obj.answer_text[:50]
+@admin.register(SubstanceAnswerOption)
+class SubstanceAnswerOptionAdmin(admin.ModelAdmin):
+    list_display = ('id', 'substance', 'option', 'points', 'age_group')
+    list_filter = ('substance', 'age_group')
+    search_fields = ('option',)
