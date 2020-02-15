@@ -1,12 +1,10 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from . import views
+# from question_bank.views import ScreeningQuestionsViewSet
 
-# If using viewsets
 router = DefaultRouter()
-# router.register(r'questions', views.QuestionViewSet)
+# router.register(r'screening-questions', ScreeningQuestionsViewSet, basename='screening-questions')
 
 urlpatterns = [
     path('', include(router.urls)),
-    # path('questions/', views.QuestionList.as_view()),
 ]
