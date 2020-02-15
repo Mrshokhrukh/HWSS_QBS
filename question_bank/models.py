@@ -1,6 +1,10 @@
 from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+from django.contrib.contenttypes.fields import GenericForeignKey
+from django.contrib.contenttypes.models import ContentType
+from django.forms import ValidationError
+
 
 class QuestionSet(models.Model):
     STATUS_CHOICES = [
@@ -36,14 +40,7 @@ class AnswerOption(models.Model):
     def __str__(self):
         return f"{self.option} ({'N/A' if self.points is None else self.points} points)"
 
-class TestTypeQuestionSet(models.Model):
-    test_type = models.ForeignKey('TestType', on_delete=models.CASCADE)
-    question_set = models.ForeignKey('QuestionSet', on_delete=models.CASCADE)
-    order = models.PositiveIntegerField(default=0)
 
-    class Meta:
-        ordering = ['order']
-        unique_together = ('test_type', 'question_set')
 
 class TestType(models.Model):
     STATUS_CHOICES = [
@@ -57,6 +54,7 @@ class TestType(models.Model):
 
     def __str__(self):
         return self.name
+    
 
 @receiver(post_save, sender=Question)
 def create_answer_options(sender, instance, **kwargs):
@@ -78,32 +76,72 @@ def create_answer_options(sender, instance, **kwargs):
 
 
 
-# ASSIST-specific Question Set, predefined and non-editable
+# Substance Model
+class Substance(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+
+    def __str__(self):
+        return self.name
+
 class ASSISTQuestionSet(models.Model):
     name = models.CharField(max_length=100, default='ASSIST', editable=False)
     status = models.CharField(max_length=25, choices=[('active', 'Active')], default='active', editable=False)
 
     def save(self, *args, **kwargs):
-        self.name = 'ASSIST'  # Ensure the name always remains 'ASSIST'
+        self.name = 'ASSIST'
         super().save(*args, **kwargs)
 
     def __str__(self):
         return self.name
 
-# ASSIST-specific Question Model
 class ASSISTQuestion(models.Model):
     question_set = models.ForeignKey(ASSISTQuestionSet, related_name='assist_questions', on_delete=models.CASCADE)
     text = models.TextField()
-    # No need for answer_type as ASSIST questions have a standardized response structure
 
     def __str__(self):
         return self.text
 
-# ASSIST-specific Answer Option Model
 class ASSISTAnswerOption(models.Model):
     question = models.ForeignKey(ASSISTQuestion, related_name='answers', on_delete=models.CASCADE)
-    option = models.CharField(max_length=255)  # Options like Never, Once or twice, etc.
-    points = models.IntegerField()  # ASSIST scoring is predefined and tied to each option directly
+    substance = models.ForeignKey(Substance, related_name='answers', on_delete=models.CASCADE)
+    option = models.CharField(max_length=255)
 
     def __str__(self):
-        return f"{self.option} ({self.points} points)"
+        return f"{self.substance.name} - {self.option}"
+
+class AgeGroup(models.Model):
+    name = models.CharField(max_length=50, unique=True)
+
+    def __str__(self):
+        return self.name
+
+class AgeSpecificScoring(models.Model):
+    answer_option = models.ForeignKey(ASSISTAnswerOption, related_name='age_scores', on_delete=models.CASCADE)
+    age_group = models.ForeignKey(AgeGroup, on_delete=models.CASCADE)
+    score = models.IntegerField()
+
+    class Meta:
+        unique_together = ('answer_option', 'age_group')
+
+    def __str__(self):
+        return f"{self.age_group.name} | {self.answer_option.option} | Score: {self.score}"
+
+class TestType(models.Model):
+    name = models.CharField(max_length=100)
+    status = models.CharField(max_length=25, choices=[('active', 'Active'), ('inactive', 'Inactive'), ('disabled', 'Disabled')], default='active')
+
+    def __str__(self):
+        return self.name
+
+class TestTypeQuestionSet(models.Model):
+    test_type = models.ForeignKey(TestType, on_delete=models.CASCADE)
+    question_set = models.ForeignKey(QuestionSet, on_delete=models.CASCADE, null=True, blank=True)
+    assist_question_set = models.ForeignKey(ASSISTQuestionSet, on_delete=models.CASCADE, null=True, blank=True)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['order']
+
+    def clean(self):
+        if not (bool(self.question_set) ^ bool(self.assist_question_set)):
+            raise ValidationError('Either a QuestionSet or an ASSISTQuestionSet must be set, but not both.')
