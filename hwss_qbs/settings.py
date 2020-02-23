@@ -10,7 +10,7 @@ SECRET_KEY = "django-insecure-&(^r-&a(od%*euq$jrv7u=!fyaw=m14lfbsohrd8o1lnf(qm53
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['172.30.3.16', '127.0.0.1']
+ALLOWED_HOSTS = ['172.30.3.16', '127.0.0.1', 'localhost']
 
 
 AUTH_USER_MODEL = 'users.User'
@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     # third party apps
     'rest_framework',
     'adminsortable2',
+    'corsheaders',
 
     # apps modules
     'question_bank',
@@ -36,10 +37,29 @@ INSTALLED_APPS = [
 
 X_FRAME_OPTIONS = "SAMEORIGIN"
 
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {
+            'level': 'INFO',
+            'class': 'logging.StreamHandler',
+        },
+    },
+    'loggers': {
+        '': {
+            'handlers': ['console'],
+            'level': 'INFO',
+        },
+    },
+}
+
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -106,9 +126,15 @@ USE_I18N = True
 
 USE_TZ = True
 
+CORS_ALLOW_ALL_ORIGINS = True
 
 STATIC_URL = "static/"
 
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
+
+# Base directory for media files
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+# URL to access media files
+MEDIA_URL = '/media/'
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

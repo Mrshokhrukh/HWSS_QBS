@@ -80,10 +80,12 @@ class AgeSpecificScoringInline(admin.TabularInline):
     model = AgeSpecificScoring
     extra = 0
 
+
 class ASSISTAnswerOptionInline(admin.TabularInline):
     model = ASSISTAnswerOption
     extra = 0
     inlines = [AgeSpecificScoringInline]
+
 
 @admin.register(Substance)
 class SubstanceAdmin(admin.ModelAdmin):
@@ -92,10 +94,12 @@ class SubstanceAdmin(admin.ModelAdmin):
 
     def edit_link(self, obj):
         if obj.id:
-            url = reverse('admin:%s_%s_change' % (obj._meta.app_label, obj._meta.model_name), args=[obj.id])
+            url = reverse('admin:%s_%s_change' % (
+                obj._meta.app_label, obj._meta.model_name), args=[obj.id])
             return format_html('<a href="{}">Edit</a>', url)
         return ''
     edit_link.short_description = 'Edit'
+
 
 @admin.register(ASSISTQuestionSet)
 class ASSISTQuestionSetAdmin(admin.ModelAdmin):
@@ -105,6 +109,7 @@ class ASSISTQuestionSetAdmin(admin.ModelAdmin):
     def edit_link(self, obj):
         return edit_link(obj)
     edit_link.short_description = 'Edit'
+
 
 @admin.register(ASSISTQuestion)
 class ASSISTQuestionAdmin(admin.ModelAdmin):
@@ -117,6 +122,7 @@ class ASSISTQuestionAdmin(admin.ModelAdmin):
         return edit_link(obj)
     edit_link.short_description = 'Edit'
 
+
 @admin.register(AgeGroup)
 class AgeGroupAdmin(admin.ModelAdmin):
     list_display = ('id', 'name', 'edit_link')
@@ -125,6 +131,7 @@ class AgeGroupAdmin(admin.ModelAdmin):
     def edit_link(self, obj):
         return edit_link(obj)
     edit_link.short_description = 'Edit'
+
 
 @admin.register(AgeSpecificScoring)
 class AgeSpecificScoringAdmin(admin.ModelAdmin):
@@ -142,9 +149,6 @@ class AnswerOptionInline(admin.TabularInline):
     extra = 0
 
 
-
-
 class TestTypeQuestionSetInline(admin.TabularInline):
     model = TestTypeQuestionSet
     extra = 1
-
