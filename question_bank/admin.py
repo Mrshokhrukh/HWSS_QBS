@@ -44,13 +44,11 @@ class QuestionSetAdmin(admin.ModelAdmin):
 
 @admin.register(Question)
 class QuestionAdmin(admin.ModelAdmin):
-    list_display = ('id', 'text', 'question_set',
-                    'get_answer_type', 'edit_link')
+    list_display = ('id', 'text', 'question_set', 'get_answer_type', 'edit_link')
     list_filter = ('question_set', 'answer_type__name')
     search_fields = ('text',)
     inlines = [AnswerOptionInline,]
     filter_horizontal = ('substances', 'age_group_tags')
-    raw_id_fields = ('answer_type',)
 
     def edit_link(self, obj):
         return edit_link(obj)
@@ -60,6 +58,7 @@ class QuestionAdmin(admin.ModelAdmin):
         return obj.answer_type.name if obj.answer_type else '-'
     get_answer_type.admin_order_field = 'answer_type__name'
     get_answer_type.short_description = 'Answer Type'
+
 
 
 @admin.register(TestType)
