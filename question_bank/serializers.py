@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import TestType, QuestionSet, Question, AnswerOption, TestTypeQuestionSet, AgeGroup
+from .models import Substance, TestType, QuestionSet, Question, AnswerOption, TestTypeQuestionSet, AgeGroup
 
 
 class AnswerOptionSerializer(serializers.ModelSerializer):
@@ -8,15 +8,26 @@ class AnswerOptionSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class SubstanceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Substance
+        fields = ['name']
+
 class QuestionSerializer(serializers.ModelSerializer):
     answers = AnswerOptionSerializer(many=True, read_only=True)
     age_group_tags = serializers.SlugRelatedField(
         many=True, slug_field='name', read_only=True)
+    substances = serializers.SerializerMethodField()  # Use SerializerMethodField to customize the representation
 
     class Meta:
         model = Question
         fields = ['id', 'text', 'question_set', 'answer_type',
-                  'answers', 'icon', 'age_group_tags']
+                  'answers', 'icon', 'age_group_tags', 'substances']  # Include 'substances'
+
+    def get_substances(self, obj):
+        # Return the substance names as a list of strings
+        return [substance.name for substance in obj.substances.all()]
+
 
 
 class QuestionSetSerializer(serializers.ModelSerializer):
