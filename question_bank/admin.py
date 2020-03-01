@@ -1,19 +1,10 @@
 from django.contrib import admin
 from django.utils.html import format_html
 from django.urls import reverse
-from .models import ASSISTAnswerOption, ASSISTQuestion, ASSISTQuestionSet, AgeGroup, AgeSpecificScoring, QuestionSet, Question, AnswerOption, Substance, TestType, TestTypeQuestionSet
-
-
-class AnswerOptionInline(admin.TabularInline):
-    model = AnswerOption
-    extra = 0
-    fields = ['option', 'points']
-
-
-class TestTypeQuestionSetInline(admin.TabularInline):
-    model = TestTypeQuestionSet
-    extra = 1
-    fields = ['question_set', 'assist_question_set', 'order']
+from .models import (
+    QuestionSet, Question, AnswerOption, Substance, TestType, 
+    TestTypeQuestionSet, AgeGroup, AnswerType, PreConfiguredAnswer
+)
 
 
 def edit_link(obj):
@@ -24,6 +15,20 @@ def edit_link(obj):
             url)
         return format_html(button_html)
     return ''
+
+
+class AnswerOptionInline(admin.TabularInline):
+    model = AnswerOption
+    extra = 0
+    fields = ['option', 'points']
+    can_delete = True
+    show_change_link = True
+
+
+class TestTypeQuestionSetInline(admin.TabularInline):
+    model = TestTypeQuestionSet
+    extra = 1
+    fields = ['question_set', 'order']
 
 
 @admin.register(QuestionSet)
@@ -39,19 +44,22 @@ class QuestionSetAdmin(admin.ModelAdmin):
 
 @admin.register(Question)
 class QuestionAdmin(admin.ModelAdmin):
-    list_display = ('id', 'text', 'question_set', 'answer_type', 'edit_link')
-    list_filter = ('question_set', 'answer_type')
+    list_display = ('id', 'text', 'question_set',
+                    'get_answer_type', 'edit_link')
+    list_filter = ('question_set', 'answer_type__name')
     search_fields = ('text',)
     inlines = [AnswerOptionInline,]
+    filter_horizontal = ('substances', 'age_group_tags')
+    raw_id_fields = ('answer_type',)
 
     def edit_link(self, obj):
         return edit_link(obj)
     edit_link.short_description = 'Edit'
 
-    def get_inline_instances(self, request, obj=None):
-        if obj is None or obj.answer_type == 'open_ended':
-            return []
-        return super().get_inline_instances(request, obj)
+    def get_answer_type(self, obj):
+        return obj.answer_type.name if obj.answer_type else '-'
+    get_answer_type.admin_order_field = 'answer_type__name'
+    get_answer_type.short_description = 'Answer Type'
 
 
 @admin.register(TestType)
@@ -65,58 +73,11 @@ class TestTypeAdmin(admin.ModelAdmin):
         return edit_link(obj)
     edit_link.short_description = 'Edit'
 
-    fieldsets = (
-        (None, {
-            'fields': ('name', 'status')
-        }),
-        ('Advanced options', {
-            'classes': ('collapse',),
-            'fields': (),
-        }),
-    )
-
-
-class AgeSpecificScoringInline(admin.TabularInline):
-    model = AgeSpecificScoring
-    extra = 0
-
-
-class ASSISTAnswerOptionInline(admin.TabularInline):
-    model = ASSISTAnswerOption
-    extra = 0
-    inlines = [AgeSpecificScoringInline]
-
 
 @admin.register(Substance)
 class SubstanceAdmin(admin.ModelAdmin):
     list_display = ('id', 'name', 'edit_link')
     search_fields = ('name',)
-
-    def edit_link(self, obj):
-        if obj.id:
-            url = reverse('admin:%s_%s_change' % (
-                obj._meta.app_label, obj._meta.model_name), args=[obj.id])
-            return format_html('<a href="{}">Edit</a>', url)
-        return ''
-    edit_link.short_description = 'Edit'
-
-
-@admin.register(ASSISTQuestionSet)
-class ASSISTQuestionSetAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'status', 'edit_link')
-    search_fields = ('name',)
-
-    def edit_link(self, obj):
-        return edit_link(obj)
-    edit_link.short_description = 'Edit'
-
-
-@admin.register(ASSISTQuestion)
-class ASSISTQuestionAdmin(admin.ModelAdmin):
-    list_display = ('id', 'text', 'question_set', 'edit_link')
-    list_filter = ('question_set',)
-    search_fields = ('text',)
-    inlines = [ASSISTAnswerOptionInline]
 
     def edit_link(self, obj):
         return edit_link(obj)
@@ -133,22 +94,14 @@ class AgeGroupAdmin(admin.ModelAdmin):
     edit_link.short_description = 'Edit'
 
 
-@admin.register(AgeSpecificScoring)
-class AgeSpecificScoringAdmin(admin.ModelAdmin):
-    list_display = ('id', 'answer_option', 'age_group', 'score', 'edit_link')
-    list_filter = ('age_group', 'answer_option__substance')
-    search_fields = ('age_group__name', 'answer_option__option')
-
-    def edit_link(self, obj):
-        return edit_link(obj)
-    edit_link.short_description = 'Edit'
-
-
-class AnswerOptionInline(admin.TabularInline):
-    model = AnswerOption
-    extra = 0
-
-
-class TestTypeQuestionSetInline(admin.TabularInline):
-    model = TestTypeQuestionSet
+class PreConfiguredAnswerInline(admin.TabularInline):
+    model = PreConfiguredAnswer
     extra = 1
+    fields = ['option', 'default_score']
+
+@admin.register(AnswerType)
+class AnswerTypeAdmin(admin.ModelAdmin):
+    list_display = ('name', 'use_text_field')
+    list_filter = ('use_text_field',)
+    search_fields = ('name',)
+    inlines = [PreConfiguredAnswerInline]

@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import ASSISTAnswerOption, ASSISTQuestion, AgeSpecificScoring, TestType, QuestionSet, Question, AnswerOption, TestTypeQuestionSet, ASSISTQuestionSet
+from .models import TestType, QuestionSet, Question, AnswerOption, TestTypeQuestionSet, AgeGroup
 
 
 class AnswerOptionSerializer(serializers.ModelSerializer):
@@ -10,10 +10,13 @@ class AnswerOptionSerializer(serializers.ModelSerializer):
 
 class QuestionSerializer(serializers.ModelSerializer):
     answers = AnswerOptionSerializer(many=True, read_only=True)
+    age_group_tags = serializers.SlugRelatedField(
+        many=True, slug_field='name', read_only=True)
 
     class Meta:
         model = Question
-        fields = '__all__'
+        fields = ['id', 'text', 'question_set', 'answer_type',
+                  'answers', 'icon', 'age_group_tags']
 
 
 class QuestionSetSerializer(serializers.ModelSerializer):
@@ -25,68 +28,27 @@ class QuestionSetSerializer(serializers.ModelSerializer):
 
 
 class TestTypeSerializer(serializers.ModelSerializer):
-    question_sets = QuestionSetSerializer(many=True, read_only=True)
+    question_sets = serializers.SerializerMethodField()
+
+    def get_question_sets(self, obj):
+        question_sets = obj.question_sets.prefetch_related(
+            'questions__answers').all()
+        return QuestionSetSerializer(question_sets, many=True).data
 
     class Meta:
         model = TestType
-        # Explicitly specify the fields if '__all__' doesn't fetch nested relationships
         fields = ['id', 'name', 'status', 'question_sets']
 
 
-class AgeSpecificScoringSerializer(serializers.ModelSerializer):
-    age_group_name = serializers.CharField(
-        source='age_group.name', read_only=True)
-
+class AgeGroupSerializer(serializers.ModelSerializer):
     class Meta:
-        model = AgeSpecificScoring
-        fields = ('score', 'age_group_name')
-
-
-class ASSISTAnswerOptionSerializer(serializers.ModelSerializer):
-    substance_name = serializers.CharField(source='substance.name', read_only=True)
-    age_scores = AgeSpecificScoringSerializer(many=True, read_only=True)
-
-    class Meta:
-        model = ASSISTAnswerOption
-        fields = '__all__'
-
-
-class ASSISTQuestionSerializer(serializers.ModelSerializer):
-    answers = ASSISTAnswerOptionSerializer(
-        many=True, read_only=True)
-
-    class Meta:
-        model = ASSISTQuestion
-        fields = '__all__'
-
-
-class ASSISTQuestionSetSerializer(serializers.ModelSerializer):
-    assist_questions = ASSISTQuestionSerializer(many=True, read_only=True)
-
-    class Meta:
-        model = ASSISTQuestionSet
-        fields = '__all__'
+        model = AgeGroup
+        fields = ['id', 'name']
 
 
 class TestTypeQuestionSetSerializer(serializers.ModelSerializer):
     question_set = QuestionSetSerializer(read_only=True)
-    assist_question_set = ASSISTQuestionSetSerializer(read_only=True)
 
     class Meta:
         model = TestTypeQuestionSet
-        fields = '__all__'
-
-
-class TestTypeSerializer(serializers.ModelSerializer):
-    question_sets_details = serializers.SerializerMethodField()
-
-    class Meta:
-        model = TestType
-        fields = ['id', 'name', 'status', 'question_sets_details']
-
-    def get_question_sets_details(self, obj):
-        test_type_question_sets = TestTypeQuestionSet.objects.filter(test_type=obj).prefetch_related(
-            'question_set__questions__answers', 'assist_question_set__assist_questions__answers__age_scores').order_by('order')
-        serializer = TestTypeQuestionSetSerializer(
-            instance=test_type_question_sets, many=True)
-        return serializer.data
+        fields = ['test_type', 'question_set', 'order']
