@@ -22,7 +22,7 @@ class QuestionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Question
         fields = ['id', 'text', 'question_set', 'answer_type',
-                  'answers', 'icon', 'age_group_tags', 'substances']  # Include 'substances'
+                  'answers', 'icon', 'age_group_tags', 'substances'],  # Include 'substances'
 
     def get_substances(self, obj):
         # Return the substance names as a list of strings
