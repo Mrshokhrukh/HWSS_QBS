@@ -34,10 +34,20 @@ class TestType(models.Model):
 
 
 class Substance(models.Model):
+    STATUS_CHOICES = [
+        ('active', 'Active'),
+        ('inactive', 'Inactive'),
+    ]
+
     name = models.CharField(max_length=100, unique=True)
+    status = models.CharField(
+        max_length=25, choices=STATUS_CHOICES, default='active'
+    )
+    answered = models.BooleanField(default=False)
 
     def __str__(self):
         return self.name
+
 
 
 class AgeGroup(models.Model):

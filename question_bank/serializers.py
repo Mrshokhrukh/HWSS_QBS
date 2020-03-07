@@ -11,7 +11,7 @@ class AnswerOptionSerializer(serializers.ModelSerializer):
 class SubstanceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Substance
-        fields = ['name']
+        fields = '__all__'
 
 
 class QuestionSerializer(serializers.ModelSerializer):
@@ -23,8 +23,7 @@ class QuestionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Question
-        fields = ['id', 'text', 'question_set', 'answer_type',
-                  'answers', 'icon', 'age_group_tags', 'substances']  # Remove the trailing comma here
+        fields = '__all__'
 
     def get_substances(self, obj):
         # Return the substance names as a list of strings
@@ -43,19 +42,20 @@ class TestTypeSerializer(serializers.ModelSerializer):
     question_sets = serializers.SerializerMethodField()
 
     def get_question_sets(self, obj):
-        question_sets = obj.question_sets.prefetch_related(
+        # Fetch the related TestTypeQuestionSet objects, ordered by 'order' field
+        question_sets = obj.question_sets.order_by('testtypequestionset__order').prefetch_related(
             'questions__answers').all()
         return QuestionSetSerializer(question_sets, many=True).data
 
     class Meta:
         model = TestType
-        fields = ['id', 'name', 'status', 'question_sets']
+        fields = '__all__'
 
 
 class AgeGroupSerializer(serializers.ModelSerializer):
     class Meta:
         model = AgeGroup
-        fields = ['id', 'name']
+        fields = '__all__'
 
 
 class TestTypeQuestionSetSerializer(serializers.ModelSerializer):
@@ -63,4 +63,4 @@ class TestTypeQuestionSetSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = TestTypeQuestionSet
-        fields = ['test_type', 'question_set', 'order']
+        fields = '__all__'

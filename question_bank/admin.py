@@ -75,12 +75,14 @@ class TestTypeAdmin(admin.ModelAdmin):
 
 @admin.register(Substance)
 class SubstanceAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'edit_link')
+    list_display = ('id', 'name', 'status', 'answered', 'edit_link')
+    list_filter = ('status', 'answered')
     search_fields = ('name',)
 
     def edit_link(self, obj):
         return edit_link(obj)
     edit_link.short_description = 'Edit'
+
 
 
 @admin.register(AgeGroup)
