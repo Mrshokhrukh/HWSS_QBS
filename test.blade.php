@@ -68,6 +68,7 @@
     <div id="cards-container" class="row"></div>
 </div>
 <script defer="">
+
     document.addEventListener("DOMContentLoaded", async () => {
         const cardsContainer = document.getElementById("cards-container");
         const searchInput = document.getElementById("search-input");
@@ -99,12 +100,12 @@
 
         try {
 
-            const initialData = await fetchData("https://parliament.bt/api/v1/topics/17/page/1/count");
+            const initialData = await fetchData("https://parliament.bt/api/v1/topics/16/page/1/count");
             totalCount = initialData.total;
-
+            
             cardsContainer.innerHTML = "<div class='text-center'>Loading...</div>";
 
-            const data = await fetchData("https://parliament.bt/api/v1/topics/17/page/1/count");
+            const data = await fetchData("https://parliament.bt/api/v1/topics/16/page/1/count");
             const topics = data.topics;
             const desiredCategoryTitle = "Acts";
 
@@ -119,8 +120,7 @@
             );
 
             if (filteredTopicsForParliament.length === 0) {
-                renderFallbackMessage(
-                    `Looks like we don't have any documents for "${desiredParliament}" yet.`);
+                renderFallbackMessage(`Looks like we don't have any documents for "${desiredParliament}" yet.`);
             } else {
                 const sanitizeAndTruncate = (html, maxLength) => {
                     const tempElement = document.createElement("div");
@@ -177,21 +177,18 @@
                     const selectedSession = sessionDropdown.value;
 
                     const filteredData = topics.filter(topic => {
-                        const searchMatch = topic.title.toLowerCase().includes(
-                                searchValue) ||
+                        const searchMatch = topic.title.toLowerCase().includes(searchValue) ||
                             topic.details.toLowerCase().includes(searchValue);
                         const parliamentMatch = selectedParliament === "" || topic
                             .Joined_categories
                             .some(category => category.title === selectedParliament);
-                        const sessionMatch = selectedSession === "" || topic
-                            .Joined_categories
+                        const sessionMatch = selectedSession === "" || topic.Joined_categories
                             .some(category => category.title === selectedSession);
                         const categoryMatch = topic.Joined_categories
                             .some(category => category.title ===
                                 desiredCategoryTitle); // Use the desiredCategoryTitle here
 
-                        return searchMatch && parliamentMatch && sessionMatch &&
-                            categoryMatch;
+                        return searchMatch && parliamentMatch && sessionMatch && categoryMatch;
                     });
 
                     if (filteredData.length === 0) {
@@ -229,13 +226,11 @@
                         cardsContainer.innerHTML = "<div class='text-center'>Loading...</div>";
                         setTimeout(() => {
                             renderCards(
-                                filteredTopicsForParliament
-                            ); // Render cards with filtered data
+                                filteredTopicsForParliament); // Render cards with filtered data
                         }, 500);
                     }
 
-                    updateMessage(filteredTopicsForParliament.length, filteredTopicsForParliament
-                        .length);
+                    updateMessage(filteredTopicsForParliament.length, filteredTopicsForParliament.length);
 
                     resetButton.style.display = "none";
                 });
