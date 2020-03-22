@@ -16,7 +16,8 @@ ALLOWED_HOSTS = ['172.30.3.16', '127.0.0.1', 'localhost']
 AUTH_USER_MODEL = 'users.User'
 
 INSTALLED_APPS = [
-    'admin_volt.apps.AdminVoltConfig',
+    "jet.dashboard",
+    "jet",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -115,10 +116,6 @@ AUTH_PASSWORD_VALIDATORS = [
         "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
 ]
-
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-
-LOGIN_REDIRECT_URL = '/'
 
 LANGUAGE_CODE = "en-us"
 
