@@ -1,5 +1,6 @@
 <style>
     /* Add custom styles for the search bar and card layout */
+    /* Adjust the spacing of the search bar and dropdowns */
     .search-bar {
         display: flex;
         align-items: center;
@@ -45,232 +46,182 @@
     #search-input {
         margin-bottom: 0;
     }
+
+    /* Add loading animation styles */
+    .loading-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 200px;
+        /* Adjust height as needed */
+    }
 </style>
 
-<div class="container">
-    <div class="search-bar mt-4 mb-4">
-        <div class="input-group">
-            <input type="text" id="search-input" placeholder="Search" class="form-control">
-            <select id="parliament-filter" class="form-select">
-                <option value="">All Parliaments</option>
-            </select>
-            <select id="session-filter" class="form-select">
-                <option value="">All Sessions</option>
-            </select>
-            <button id="search-button" class="btn btn-primary">Search</button>
-            <button id="reset-button" style="display: none;" class="btn btn-secondary">Reset</button>
+<!-- Define your HTML structure with Alpine.js directives -->
+<div x-data="searchApp()" x-init="init()">
+    <div class="container">
+        <div class="search-bar mt-4 mb-4">
+            <div class="input-group">
+                <input type="text" id="search-input" placeholder="Search" class="form-control" x-model="searchTerm">
+                <select id="parliament-filter" class="form-select d-none" x-model="selectedParliament">
+                    <option value="">All Parliaments</option>
+                </select>
+                <select id="session-filter" class="form-select d-none" x-model="selectedSession">
+                    <option value="">All Sessions</option>
+                </select>
+                <button id="search-button" class="btn btn-primary" @click="search">Search</button>
+                <button id="reset-button" style="display: none;" class="btn btn-secondary" @click="reset">Reset</button>
+            </div>
         </div>
-    </div>
 
-    <!-- Add a message container for the "Showing xx out of yy (total)" message -->
-    <div id="message-container" class="mb-4"></div>
+        <!-- Loading animation container -->
+        <div id="cards-container" class="row" x-show="!topics.length &amp;&amp; !filteredTopics.length">
+            <div class="loading-container">
+                Loading...
+            </div>
+        </div>
 
-    <div id="cards-container" class="row"></div>
-</div>
-<script defer="">
-
-    document.addEventListener("DOMContentLoaded", async () => {
-        const cardsContainer = document.getElementById("cards-container");
-        const searchInput = document.getElementById("search-input");
-        const parliamentDropdown = document.getElementById("parliament-filter");
-        const sessionDropdown = document.getElementById("session-filter");
-        const searchButton = document.getElementById("search-button");
-        const resetButton = document.getElementById("reset-button");
-        const messageContainer = document.getElementById("message-container"); // Message container
-
-        // Initialize total count variable
-        let totalCount = 0;
-
-        const fetchData = async (url) => {
-            const response = await fetch(url);
-            if (!response.ok) {
-                throw new Error(`Failed to fetch data (${response.status} ${response.statusText})`);
-            }
-            return response.json();
-        };
-
-        // Function to update the "Showing xx out of yy (total)" message
-        const updateMessage = (filteredCount, totalCount) => {
-            messageContainer.innerHTML = `Showing ${filteredCount} out of ${totalCount} (total)`;
-        };
-
-        const renderFallbackMessage = (message) => {
-            cardsContainer.innerHTML = `<div class="text-center"><h3>:(</h3> ${message}</div>`;
-        };
-
-        try {
-
-            const initialData = await fetchData("https://parliament.bt/api/v1/topics/16/page/1/count");
-            totalCount = initialData.total;
-            
-            cardsContainer.innerHTML = "<div class='text-center'>Loading...</div>";
-
-            const data = await fetchData("https://parliament.bt/api/v1/topics/16/page/1/count");
-            const topics = data.topics;
-            const desiredCategoryTitle = "Acts";
-
-            const filteredTopics = topics.filter(topic =>
-                topic.Joined_categories.some(category => category.title === desiredCategoryTitle)
-            );
-
-            const desiredParliament = "Third Parliament"; // Specify the desired parliament
-
-            const filteredTopicsForParliament = filteredTopics.filter(topic =>
-                topic.Joined_categories.some(category => category.title === desiredParliament)
-            );
-
-            if (filteredTopicsForParliament.length === 0) {
-                renderFallbackMessage(`Looks like we don't have any documents for "${desiredParliament}" yet.`);
-            } else {
-                const sanitizeAndTruncate = (html, maxLength) => {
-                    const tempElement = document.createElement("div");
-                    tempElement.innerHTML = html;
-                    const sanitizedText = tempElement.textContent || tempElement.innerText || "";
-                    return sanitizedText.length > maxLength ?
-                        `${sanitizedText.substring(0, maxLength)}...` : sanitizedText;
-                };
-
-                const renderCards = (filteredData) => {
-                    cardsContainer.innerHTML = "";
-
-                    filteredData.forEach(topic => {
-                        const card = document.createElement("div");
-                        card.classList.add("col-md-6");
-                        card.innerHTML = `
-                        <div class="card mb-4">
-                            <div class="row">
-                                <div class="col-md-4 d-flex align-items-center justify-content-center">
-                                    <i class="far fa-file-pdf fa-3x text-primary"></i>
-                                </div>
-                                <div class="col-md-8">
-                                    <div class="card-body">
-                                        <h5 class="card-title text-capitalize">${sanitizeAndTruncate(topic.title, 50)}</h5>
-                                        <div class="card-text text-lowercase">${sanitizeAndTruncate(topic.details, 100)}</div>
-                                        <div class="card-text">${topic.Joined_categories.map(category => `
-                                            <span class="badge text-secondary mr-1">
-                                                <i class="fas fa-tag"></i> ${category.title}
-                                            </span>`).join('')}
-                                        </div>
-                                        <a class="btn btn-primary my-2" href="${topic.downloadLink}" target="_blank">Download</a>
+        <div id="cards-container" class="row">
+            <template x-for="topic in filteredTopics" :key="topic.id">
+                <div class="col-md-6">
+                    <div class="card mb-4">
+                        <div class="row">
+                            <div class="col-md-4 d-flex align-items-center justify-content-center">
+                                <i class="far fa-file-pdf fa-3x text-primary card-icon"></i>
+                            </div>
+                            <div class="col-md-8">
+                                <div class="card-body">
+                                    <h5 class="card-title text-capitalize"
+                                        x-text="sanitizeAndTruncate(topic.title, 50)"></h5>
+                                    <div class="card-text text-lowercase"
+                                        x-text="sanitizeAndTruncate(topic.details, 100)"></div>
+                                    <div class="card-text">
+                                        <template x-for="category in topic.Joined_categories" :key="category.id">
+                                            <span class="badge text-secondary mr-1"><i class="fas fa-tag"></i> <span
+                                                    x-text="category.title"></span></span>
+                                        </template>
                                     </div>
+                                    <a class="btn btn-primary my-2" :href="topic.downloadLink"
+                                        target="_blank">Download</a>
                                 </div>
                             </div>
-                        </div>`;
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+</div>
 
-                        fetchData(`https://parliament.bt/api/v1/${topic.href}`)
-                            .then(topicData => {
-                                const attachFiles = topicData.topic[0].attach_files;
-                                if (attachFiles && attachFiles.length > 0) {
-                                    card.querySelector(".btn").href = attachFiles[0].url;
-                                }
-                            });
-
-                        cardsContainer.appendChild(card);
-                    });
-                };
-
-                renderCards(filteredTopics);
-
-                searchButton.addEventListener("click", () => {
-                    const searchValue = searchInput.value.toLowerCase();
-                    const selectedParliament = parliamentDropdown.value;
-                    const selectedSession = sessionDropdown.value;
-
-                    const filteredData = topics.filter(topic => {
-                        const searchMatch = topic.title.toLowerCase().includes(searchValue) ||
-                            topic.details.toLowerCase().includes(searchValue);
-                        const parliamentMatch = selectedParliament === "" || topic
-                            .Joined_categories
-                            .some(category => category.title === selectedParliament);
-                        const sessionMatch = selectedSession === "" || topic.Joined_categories
-                            .some(category => category.title === selectedSession);
-                        const categoryMatch = topic.Joined_categories
-                            .some(category => category.title ===
-                                desiredCategoryTitle); // Use the desiredCategoryTitle here
-
-                        return searchMatch && parliamentMatch && sessionMatch && categoryMatch;
-                    });
-
-                    if (filteredData.length === 0) {
-                        renderFallbackMessage(
-                            `Looks like there isn't any result for your searched term: "${searchValue}"`
-                        );
-                    } else {
-                        cardsContainer.innerHTML = "<div class='text-center'>Loading...</div>";
-                        setTimeout(() => {
-                            renderCards(filteredData); // Render cards with filtered data
-                        }, 500);
+<!-- Include the following script to define the Alpine.js component -->
+<script>
+    function searchApp() {
+        return {
+            searchTerm: '',
+            selectedParliament: '',
+            selectedTitle: 'Publications',
+            selectedSession: '',
+            topics: [],
+            filteredTopics: [],
+            async init() {
+                try {
+                    const response = await fetch("https://parliament.bt/api/v1/topics/16/page/1/count");
+                    if (!response.ok) {
+                        throw new Error(`Failed to fetch data (${response.status} ${response.statusText})`);
                     }
-
-                    updateMessage(filteredData.length, filteredTopicsForParliament.length);
-
-                    resetButton.style.display = "block";
+                    const data = await response.json();
+                    this.topics = data.topics;
+                    this.populateDropdowns();
+                    this.filterTopics();
+                    await this.fetchDownloadLinks();
+                } catch (error) {
+                    console.error(error);
+                }
+            },
+            async fetchDownloadLinks() {
+                try {
+                    const downloadPromises = this.filteredTopics.map(async topic => {
+                        const response = await fetch(`https://parliament.bt/api/v1/${topic.href}`);
+                        if (!response.ok) {
+                            throw new Error(
+                                `Failed to fetch topic data (${response.status} ${response.statusText})`
+                            );
+                        }
+                        const topicData = await response.json();
+                        const attachFiles = topicData.topic[0].attach_files;
+                        if (attachFiles && attachFiles.length > 0) {
+                            topic.downloadLink = attachFiles[0]
+                                .url; // Add download link to topic object
+                        }
+                    });
+                    await Promise.all(downloadPromises);
+                } catch (error) {
+                    console.error(error);
+                }
+            },
+            populateDropdowns() {
+                // Populate Parliament dropdown with options
+                const parliamentDropdown = document.getElementById("parliament-filter");
+                const parliamentOptions = ['First Parliament', 'Second Parliament', 'Third Parliament',
+                    'Fourth Parliament'
+                ];
+                parliamentOptions.forEach(option => {
+                    const optionElement = document.createElement("option");
+                    optionElement.value = option;
+                    optionElement.textContent = option;
+                    parliamentDropdown.appendChild(optionElement);
                 });
 
-
-                resetButton.addEventListener("click", () => {
-                    searchInput.value = "";
-                    parliamentDropdown.value = desiredParliament; // Reset dropdown value
-                    sessionDropdown.value = "";
-
-                    const filteredTopicsForParliament = filteredTopics.filter(topic =>
-                        topic.Joined_categories.some(category => category.title ===
-                            desiredParliament)
-                    );
-
-                    if (filteredTopicsForParliament.length === 0) {
-                        renderFallbackMessage(
-                            `Looks like we don't have any documents for "${desiredParliament}" yet.`
-                        );
-                    } else {
-                        cardsContainer.innerHTML = "<div class='text-center'>Loading...</div>";
-                        setTimeout(() => {
-                            renderCards(
-                                filteredTopicsForParliament); // Render cards with filtered data
-                        }, 500);
-                    }
-
-                    updateMessage(filteredTopicsForParliament.length, filteredTopicsForParliament.length);
-
-                    resetButton.style.display = "none";
+                // Populate Session dropdown with options
+                const sessionDropdown = document.getElementById("session-filter");
+                const sessionOptions = [];
+                for (let i = 1; i <= 10; i++) {
+                    sessionOptions.push(`Session ${i}`);
+                }
+                sessionOptions.forEach(option => {
+                    const optionElement = document.createElement("option");
+                    optionElement.value = option;
+                    optionElement.textContent = option;
+                    sessionDropdown.appendChild(optionElement);
                 });
-
-
-                const parliamentTitles = [...new Set(topics.flatMap(topic => topic.Joined_categories
-                    .filter(category => category.title.includes("Parliament"))
-                    .map(category => category.title)))];
-
-                const sessionTitles = [...new Set(topics.flatMap(topic => topic.Joined_categories
-                    .filter(category => category.title.includes("Session"))
-                    .map(category => category.title)))];
-
-                parliamentTitles.forEach(parliamentTitle => {
-                    const option = document.createElement("option");
-                    option.value = parliamentTitle;
-                    option.textContent = parliamentTitle;
-                    parliamentDropdown.appendChild(option);
+            },
+            sanitizeAndTruncate(html, maxLength) {
+                const tempElement = document.createElement("div");
+                tempElement.innerHTML = html;
+                const sanitizedText = tempElement.textContent || tempElement.innerText || "";
+                return sanitizedText.length > maxLength ? `${sanitizedText.substring(0, maxLength)}...` : sanitizedText;
+            },
+            filterTopics() {
+                this.filteredTopics = this.topics.filter(topic => {
+                    const searchTermMatch = topic.title.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
+                        topic.details.toLowerCase().includes(this.searchTerm.toLowerCase());
+                    const parliamentMatch = !this.selectedParliament || topic.Joined_categories.some(category =>
+                        category.title === this.selectedParliament);
+                    const sessionMatch = !this.selectedSession || topic.Joined_categories.some(category =>
+                        category.title === this.selectedSession);
+                    const agendaMatch = topic.Joined_categories.some(category => category.title === this
+                        .selectedTitle);
+                    return searchTermMatch && parliamentMatch && sessionMatch && agendaMatch;
                 });
-
-                parliamentDropdown.value = desiredParliament; // Set default parliament value
-
-                sessionTitles.forEach(sessionTitle => {
-                    const option = document.createElement("option");
-                    option.value = sessionTitle;
-                    option.textContent = sessionTitle;
-                    sessionDropdown.appendChild(option);
-                });
-
-                renderCards(filteredTopicsForParliament); // Render cards with filtered data
-
-                updateMessage(filteredTopicsForParliament.length, filteredTopicsForParliament.length);
+                if (this.filteredTopics.length === 0) {
+                    this.renderFallbackMessage(`No results found.`);
+                }
+            },
+            search() {
+                this.filterTopics();
+                document.getElementById("reset-button").style.display = "block";
+            },
+            reset() {
+                this.searchTerm = '';
+                this.selectedParliament = '';
+                this.selectedSession = '';
+                this.filterTopics();
+                document.getElementById("reset-button").style.display = "none";
+            },
+            renderFallbackMessage(message) {
+                document.getElementById("cards-container").innerHTML =
+                    `<div class="text-center"><h3>:(</h3> ${message}</div>`;
             }
-        } catch (error) {
-            alert(`An error occurred: ${error.message}`);
-            console.error(`Error: ${error.message}`);
-            if (error.response) {
-                console.error(`Response status: ${error.response.status}`);
-            }
-            renderFallbackMessage(`Looks like we don't have any documents for the category yet.`);
-        }
-    });
+        };
+    }
 </script>
