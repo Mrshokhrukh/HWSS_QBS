@@ -2,7 +2,7 @@ FROM python:3.11.9-alpine3.20
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
-ENV DJANGO_SETTINGS_MODULE=hwss_core.settings
+ENV DJANGO_SETTINGS_MODULE=hwss_qbs.settings
 
 WORKDIR /app
 
@@ -31,4 +31,4 @@ RUN mkdir -p /app/staticfiles
 
 EXPOSE 8686
 
-CMD ["sh", "-c", "python manage.py collectstatic --noinput && gunicorn --workers=6 --bind=unix:/tmp/gunicorn.sock hwss_core.wsgi:application & nginx -g 'daemon off;'"]
+CMD ["sh", "-c", "python manage.py collectstatic --noinput && gunicorn --workers=6 --bind=unix:/tmp/gunicorn.sock hwss_qbs.wsgi:application & nginx -g 'daemon off;'"]

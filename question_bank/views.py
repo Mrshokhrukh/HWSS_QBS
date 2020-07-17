@@ -6,6 +6,10 @@ from .serializers import TestTypeSerializer
 from rest_framework.response import Response
 from rest_framework.decorators import api_view
 from .serializers import QuestionSerializer
+from django.http import HttpResponse
+
+def healthz(request):
+    return HttpResponse("OK")
 
 class TestTypeViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = TestType.objects.all()
