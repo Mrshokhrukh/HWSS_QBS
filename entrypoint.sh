@@ -1,40 +1,16 @@
-#!/bin/sh
+#!/bin/bash
 
-# Exit script on error
-set -e
+# Activate virtual environment
+. /app/venv/bin/activate
 
-# Function to wait for the database
-wait_for_db() {
-  echo "Waiting for database..."
-  while ! nc -z "$POSTGRES_HOST" "$POSTGRES_PORT"; do
-    sleep 1
-  done
-  echo "Database started"
-}
-
-# Wait for the database to be available
-wait_for_db
-
-# Collect static files
-echo "Collecting static files..."
-python manage.py collectstatic --noinput
-
-# Run database migrations
-echo "Running database migrations..."
-python manage.py makemigrations
+# Run migrations
 python manage.py migrate
 
-# Create superuser if it doesn't exist
-echo "Creating superuser..."
-python manage.py shell -c "
-from django.contrib.auth import get_user_model;
-User = get_user_model();
-if not User.objects.filter(username='$DJANGO_SUPERUSER_USERNAME').exists():
-    User.objects.create_superuser('$DJANGO_SUPERUSER_USERNAME', '$DJANGO_SUPERUSER_EMAIL', '$DJANGO_SUPERUSER_PASSWORD');
-else:
-    print('Superuser already exists');
-"
+# Create superuser
+echo "from access.models import CustomUser; CustomUser.objects.create_superuser(username='uhollica666', email='ujwalpradhan@druksmart.com', password='Caelen@0312')" | python manage.py shell
 
 # Start Gunicorn
-echo "Starting Gunicorn..."
-exec "$@"
+gunicorn --config /app/gunicorn.conf.py hwss_qbs.wsgi:application
+
+# Start Nginx
+nginx -g 'daemon off;'

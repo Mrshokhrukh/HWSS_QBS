@@ -1,14 +1,14 @@
 from pathlib import Path
 import os
+from decouple import config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-&(^r-&a(od%*euq$jrv7u=!fyaw=m14lfbsohrd8o1lnf(qm53"
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+SECRET_KEY = config('SECRET_KEY')
+DEBUG = config('DEBUG', default=True, cast=bool)
 
 ALLOWED_HOSTS = ['*']
 
@@ -95,23 +95,26 @@ WSGI_APPLICATION = "hwss_qbs.wsgi.application"
 #     }
 # }
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': os.environ.get('SQLITE_PATH', BASE_DIR / 'db.sqlite3'),
-    }
-}
-
 # DATABASES = {
 #     'default': {
-#         'ENGINE': 'django.db.backends.postgresql',
-#         'NAME': os.getenv('POSTGRES_QBS_DB'),
-#         'USER': os.getenv('POSTGRES_USER'),
-#         'PASSWORD': os.getenv('POSTGRES_PASSWORD'),
-#         'HOST': os.getenv('POSTGRES_HOST'),
-#         'PORT': os.getenv('POSTGRES_PORT', '5432'),
+#         'ENGINE': 'django.db.backends.sqlite3',
+#         'NAME': os.environ.get('SQLITE_PATH', BASE_DIR / 'db.sqlite3'),
 #     }
 # }
+
+DATABASES = {
+    'default': {
+        'ENGINE': config('DATABASE_ENGINE', default='django.db.backends.postgresql'),
+        'NAME': config('DATABASE_NAME', default='hwss_core_db'),
+        'USER': config('DATABASE_USER', default='hwss-root'),
+        'PASSWORD': config('DATABASE_PASSWORD', default='hwss@2024'),
+        'HOST': config('DATABASE_HOST', default='172.30.85.156'),
+        'PORT': config('DATABASE_PORT', default='5432'),
+        'OPTIONS': {
+            'sslmode': 'disable',
+        },
+    }
+}
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
@@ -164,8 +167,8 @@ COMMON_ORIGINS = [
     'http://thepemasystem.gov.bt',
     'http://127.0.0.1:8000',
     'http://localhost:8000',
-    'http://127.0.0.1:8686',
-    'http://localhost:8686',
+    'http://127.0.0.1:8888',
+    'http://localhost:8888',
     'http://127.0.0.1:5173',
     'http://localhost:5173',
     # production ips
@@ -183,12 +186,25 @@ COMMON_ORIGINS = [
     'http://172.30.84.159',
     'https://172.30.84.159',
     'http://172.30.84.159',
+    'http://localhost'
 ]
+
+# Add a regex pattern for the IP range
+IP_RANGE_PATTERN = r'^https?://172\.30\.84\.\d+(?::\d+)?$'
 
 # CORS settings
 CORS_ALLOWED_ORIGINS = COMMON_ORIGINS
-CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOW_CREDENTIALS = True
+
+CORS_ALLOW_METHODS = [
+    'DELETE',
+    'GET',
+    'OPTIONS',
+    'PATCH',
+    'POST',
+    'PUT',
+]
 CORS_ALLOW_HEADERS = [
     'accept',
     'accept-encoding',
@@ -202,6 +218,14 @@ CORS_ALLOW_HEADERS = [
 ]
 CORS_PREFLIGHT_MAX_AGE = 86400
 
-CSRF_TRUSTED_ORIGINS = COMMON_ORIGINS
+# Use a custom CORS_ORIGIN_REGEX_WHITELIST
+CORS_ORIGIN_REGEX_WHITELIST = [
+    IP_RANGE_PATTERN,
+]
+
+# Use a custom CSRF_TRUSTED_ORIGINS_REGEX
+CSRF_TRUSTED_ORIGINS_REGEX = [
+    IP_RANGE_PATTERN,
+]
 
 CORS_ORIGIN_WHITELIST = COMMON_ORIGINS
