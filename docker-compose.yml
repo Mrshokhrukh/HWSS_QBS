@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    command: sh -c "nginx && gunicorn --config /app/gunicorn.conf.py hwss_qbs.wsgi:application"
+    volumes:
+      - static_volume:/app/staticfiles
+      - media_volume:/app/media
+      - ./hwss_qbs/settings.py:/app/hwss_qbs/settings.py
+    ports:
+      - "8686:8686"
+    environment:
+      - DJANGO_SUPERUSER_USERNAME=uhollica666
+      - DJANGO_SUPERUSER_EMAIL=ujwalpradhan@druksmart.com
+      - DJANGO_SUPERUSER_PASSWORD=Caelen@0312
+      - DATABASE_ENGINE=django.db.backends.postgresql
+      - DATABASE_NAME=hwss_qbs_db
+      - DATABASE_USER=hwss-root
+      - DATABASE_PASSWORD=hwss@2024
+      - DATABASE_HOST=172.30.85.156
+      - DATABASE_PORT=5432
+      - SECRET_KEY=django-insecure-w+%up+l9l$-lt@izmje9n5b^sf9^2(2tuzmk7*+m=m9d04z#85
+      - DEBUG=True
+
+volumes:
+  static_volume:
+    driver: local
+  media_volume:
+    driver: local

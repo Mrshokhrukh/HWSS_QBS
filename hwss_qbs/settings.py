@@ -10,14 +10,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = config('SECRET_KEY')
 DEBUG = config('DEBUG', default=True, cast=bool)
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = [
+    '*'
+]
 
 
 AUTH_USER_MODEL = 'users.User'
 
 INSTALLED_APPS = [
-    "jet.dashboard",
-    "jet",
+    'admin_interface',
+    'colorfield',
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -89,13 +91,6 @@ WSGI_APPLICATION = "hwss_qbs.wsgi.application"
 
 
 # DATABASES = {
-#     "default": {
-#         "ENGINE": "django.db.backends.sqlite3",
-#         "NAME": os.path.join(BASE_DIR, "db.sqlite3"),
-#     }
-# }
-
-# DATABASES = {
 #     'default': {
 #         'ENGINE': 'django.db.backends.sqlite3',
 #         'NAME': os.environ.get('SQLITE_PATH', BASE_DIR / 'db.sqlite3'),
@@ -104,12 +99,12 @@ WSGI_APPLICATION = "hwss_qbs.wsgi.application"
 
 DATABASES = {
     'default': {
-        'ENGINE': config('DATABASE_ENGINE', default='django.db.backends.postgresql'),
-        'NAME': config('DATABASE_NAME', default='hwss_core_db'),
-        'USER': config('DATABASE_USER', default='hwss-root'),
-        'PASSWORD': config('DATABASE_PASSWORD', default='hwss@2024'),
-        'HOST': config('DATABASE_HOST', default='172.30.85.156'),
-        'PORT': config('DATABASE_PORT', default='5432'),
+        'ENGINE': config('DATABASE_ENGINE'),
+        'NAME': config('DATABASE_NAME'),
+        'USER': config('DATABASE_USER'),
+        'PASSWORD': config('DATABASE_PASSWORD'),
+        'HOST': config('DATABASE_HOST'),
+        'PORT': config('DATABASE_PORT'),
         'OPTIONS': {
             'sslmode': 'disable',
         },
@@ -147,7 +142,6 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = '/static/'
-
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
@@ -157,35 +151,15 @@ STATICFILES_DIRS = [
 ]
 
 MEDIA_URL = '/media/'
-
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+
+
 COMMON_ORIGINS = [
     'https://thepemasystem.gov.bt',
     'http://thepemasystem.gov.bt',
-    'http://127.0.0.1:8000',
-    'http://localhost:8000',
-    'http://127.0.0.1:8888',
-    'http://localhost:8888',
-    'http://127.0.0.1:5173',
-    'http://localhost:5173',
-    # production ips
-    'https://172.30.84.154',
-    'http://172.30.84.154',
-    'https://172.30.84.155',
-    'http://172.30.84.155',
-    'https://172.30.84.156',
-    'http://172.30.84.156',
-    'https://172.30.84.157',
-    'http://172.30.84.157',
-    'https://172.30.84.158',
-    'http://172.30.84.158',
-    'https://172.30.84.159',
-    'http://172.30.84.159',
-    'https://172.30.84.159',
-    'http://172.30.84.159',
     'http://localhost'
 ]
 
@@ -218,14 +192,34 @@ CORS_ALLOW_HEADERS = [
 ]
 CORS_PREFLIGHT_MAX_AGE = 86400
 
-# Use a custom CORS_ORIGIN_REGEX_WHITELIST
 CORS_ORIGIN_REGEX_WHITELIST = [
     IP_RANGE_PATTERN,
 ]
-
-# Use a custom CSRF_TRUSTED_ORIGINS_REGEX
-CSRF_TRUSTED_ORIGINS_REGEX = [
-    IP_RANGE_PATTERN,
-]
-
 CORS_ORIGIN_WHITELIST = COMMON_ORIGINS
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin-allow-popups'
+
+CSRF_TRUSTED_ORIGINS = [
+    'http://localhost:8686',
+    'https://thepemasystem.gov.bt',
+    'http://thepemasystem.gov.bt',
+    'http://localhost',
+    'http://172.30.84.165:8686',
+    'http://172.30.84.164',
+]
+CSRF_COOKIE_SECURE = False
+CSRF_COOKIE_HTTPONLY = False
+CSRF_USE_SESSIONS = False
+CSRF_COOKIE_SAMESITE = 'Lax'
+
+SESSION_COOKIE_SECURE = False
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+
+SECURE_BROWSER_XSS_FILTER = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = 'SAMEORIGIN'
+
+CSRF_COOKIE_DOMAIN = None
