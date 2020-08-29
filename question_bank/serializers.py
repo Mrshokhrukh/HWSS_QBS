@@ -18,7 +18,6 @@ class QuestionSerializer(serializers.ModelSerializer):
     answers = AnswerOptionSerializer(many=True, read_only=True)
     age_group_tags = serializers.SlugRelatedField(
         many=True, slug_field='name', read_only=True)
-    # Use SerializerMethodField to customize the representation
     substances = serializers.SerializerMethodField()
 
     class Meta:
@@ -26,7 +25,6 @@ class QuestionSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     def get_substances(self, obj):
-        # Return the substance names as a list of strings
         return [substance.name for substance in obj.substances.all()]
 
 
@@ -42,7 +40,6 @@ class TestTypeSerializer(serializers.ModelSerializer):
     question_sets = serializers.SerializerMethodField()
 
     def get_question_sets(self, obj):
-        # Fetch the related TestTypeQuestionSet objects, ordered by 'order' field
         question_sets = obj.question_sets.order_by('testtypequestionset__order').prefetch_related(
             'questions__answers').all()
         return QuestionSetSerializer(question_sets, many=True).data
