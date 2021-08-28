@@ -1,53 +1,63 @@
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.signals import post_save
+from django.db.models.signals import m2m_changed
 from django.dispatch import receiver
+
+from question_bank.constants import QUESTIONS_STATUS_CHOICES, SUBSTANCE_STATUS_CHOICES, TEST_FOR_CHOICES
 
 
 class QuestionSet(models.Model):
-    STATUS_CHOICES = [
-        ('active', 'Active'),
-        ('inactive', 'Inactive'),
-        ('disabled', 'Disabled'),
-    ]
     name = models.CharField(max_length=100)
     status = models.CharField(
-        max_length=25, choices=STATUS_CHOICES, default='active')
+        max_length=25, choices=QUESTIONS_STATUS_CHOICES, default='active')
+    is_gyalsung = models.BooleanField(
+        default=False, 
+        help_text="Check if the question set is exclusively for Gyalsung users")
 
     def __str__(self):
         return self.name
 
 
 class TestType(models.Model):
-    STATUS_CHOICES = [
-        ('active', 'Active'),
-        ('inactive', 'Inactive'),
-        ('disabled', 'Disabled'),
-    ]
     name = models.CharField(max_length=100)
     status = models.CharField(
-        max_length=25, choices=STATUS_CHOICES, default='active')
+        max_length=25, choices=QUESTIONS_STATUS_CHOICES, default='active')
+    test_for = models.CharField(
+        max_length=25, choices=TEST_FOR_CHOICES, default='HWSS',
+        help_text="Specify whether this test type is for HWSS or Gyalsung")
     question_sets = models.ManyToManyField(
         'QuestionSet', through='TestTypeQuestionSet', related_name='test_types')
 
     def __str__(self):
         return self.name
+    
+    def clean(self):
+        if self.pk and self.test_for == 'HWSS':
+            invalid_qsets = self.question_sets.filter(is_gyalsung=True)
+            if invalid_qsets.exists():
+                names = ', '.join(invalid_qsets.values_list('name', flat=True))
+                raise ValidationError({
+                    'question_sets': (
+                        f"Cannot assign Gyalsung-only question sets to HWSS test type. "
+                        f"Invalid sets: {names}"
+                    )
+                })
+
+    def save(self, *args, **kwargs):
+        self.full_clean()  # Ensure clean() is called
+        super().save(*args, **kwargs)
 
 
 class Substance(models.Model):
-    STATUS_CHOICES = [
-        ('active', 'Active'),
-        ('inactive', 'Inactive'),
-    ]
-
     name = models.CharField(max_length=100, unique=True)
     status = models.CharField(
-        max_length=25, choices=STATUS_CHOICES, default='active'
+        max_length=25, choices=SUBSTANCE_STATUS_CHOICES, default='active'
     )
     answered = models.BooleanField(default=False)
 
     def __str__(self):
         return self.name
-
 
 
 class AgeGroup(models.Model):

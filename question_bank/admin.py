@@ -1,7 +1,10 @@
 from django.contrib import admin
 from django.utils.html import format_html
 from django.urls import reverse
-from .models import (
+from django.utils.translation import gettext_lazy as _
+
+from question_bank.forms import TestTypeQuestionSetInlineFormSet
+from question_bank.models import (
     QuestionSet, Question, AnswerOption, Substance, TestType, 
     TestTypeQuestionSet, AgeGroup, AnswerType, PreConfiguredAnswer
 )
@@ -27,14 +30,15 @@ class AnswerOptionInline(admin.TabularInline):
 
 class TestTypeQuestionSetInline(admin.TabularInline):
     model = TestTypeQuestionSet
+    formset = TestTypeQuestionSetInlineFormSet
     extra = 1
     fields = ['question_set', 'order']
 
 
 @admin.register(QuestionSet)
 class QuestionSetAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'status', 'edit_link')
-    list_filter = ('status',)
+    list_display = ('id', 'name', 'status', 'is_gyalsung', 'edit_link')
+    list_filter = ('status', 'is_gyalsung')
     search_fields = ('name',)
 
     def edit_link(self, obj):
@@ -60,18 +64,17 @@ class QuestionAdmin(admin.ModelAdmin):
     get_answer_type.short_description = 'Answer Type'
 
 
-
 @admin.register(TestType)
 class TestTypeAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'status', 'edit_link')
-    list_filter = ('status',)
+    list_display = ('id', 'name', 'status', 'test_for', 'edit_link')
+    list_filter = ('status', 'test_for')
     search_fields = ('name',)
     inlines = (TestTypeQuestionSetInline,)
 
     def edit_link(self, obj):
         return edit_link(obj)
-    edit_link.short_description = 'Edit'
 
+    edit_link.short_description = 'Edit'
 
 @admin.register(Substance)
 class SubstanceAdmin(admin.ModelAdmin):
@@ -82,7 +85,6 @@ class SubstanceAdmin(admin.ModelAdmin):
     def edit_link(self, obj):
         return edit_link(obj)
     edit_link.short_description = 'Edit'
-
 
 
 @admin.register(AgeGroup)
@@ -99,6 +101,7 @@ class PreConfiguredAnswerInline(admin.TabularInline):
     model = PreConfiguredAnswer
     extra = 1
     fields = ['option', 'default_score']
+
 
 @admin.register(AnswerType)
 class AnswerTypeAdmin(admin.ModelAdmin):
