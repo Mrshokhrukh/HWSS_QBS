@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.utils.html import format_html
 from django.urls import reverse
+from django import forms
 from .models import (
     QuestionSet, Question, AnswerOption, Substance, TestType, 
     TestTypeQuestionSet, AgeGroup, AnswerType, PreConfiguredAnswer
@@ -33,9 +34,10 @@ class TestTypeQuestionSetInline(admin.TabularInline):
 
 @admin.register(QuestionSet)
 class QuestionSetAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'status', 'edit_link')
-    list_filter = ('status',)
+    list_display = ('id', 'name', 'status', 'is_gyalsung', 'edit_link')
+    list_filter = ('status', 'is_gyalsung')
     search_fields = ('name',)
+    fields = ('name', 'status', 'is_gyalsung')
 
     def edit_link(self, obj):
         return edit_link(obj)
@@ -58,7 +60,6 @@ class QuestionAdmin(admin.ModelAdmin):
         return obj.answer_type.name if obj.answer_type else '-'
     get_answer_type.admin_order_field = 'answer_type__name'
     get_answer_type.short_description = 'Answer Type'
-
 
 
 @admin.register(TestType)
@@ -84,7 +85,6 @@ class SubstanceAdmin(admin.ModelAdmin):
     edit_link.short_description = 'Edit'
 
 
-
 @admin.register(AgeGroup)
 class AgeGroupAdmin(admin.ModelAdmin):
     list_display = ('id', 'name', 'edit_link')
@@ -99,6 +99,7 @@ class PreConfiguredAnswerInline(admin.TabularInline):
     model = PreConfiguredAnswer
     extra = 1
     fields = ['option', 'default_score']
+
 
 @admin.register(AnswerType)
 class AnswerTypeAdmin(admin.ModelAdmin):
