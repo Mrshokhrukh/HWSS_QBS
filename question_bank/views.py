@@ -24,8 +24,8 @@ class TestTypeViewSet(viewsets.ReadOnlyModelViewSet):
         
         # Filter queryset based on user type
         if not is_gyalsung:
-            # Non-Gyalsung users can only access HWSS
-            queryset = queryset.filter(name='HWSS')
+            # Non-Gyalsung users can only access HWSS test types
+            queryset = queryset.filter(test_for='HWSS')
         # If is_gyalsung is True, no filtering is needed - they can access everything
         
         if test_name is not None:

@@ -10,13 +10,31 @@ class QuestionSet(models.Model):
         ('inactive', 'Inactive'),
         ('disabled', 'Disabled'),
     ]
+    
+    TEST_FOR_CHOICES = [
+        ('HWSS', 'HWSS'),
+        ('Gyalsung', 'Gyalsung'),
+    ]
+    
     name = models.CharField(max_length=100)
     status = models.CharField(
         max_length=25, choices=STATUS_CHOICES, default='active')
-    is_gyalsung = models.BooleanField(default=False, help_text="Check if this question set is for Gyalsung only")
+    test_for = models.CharField(
+        max_length=25, choices=TEST_FOR_CHOICES, default='HWSS',
+        help_text="Specify whether this question set is for HWSS or Gyalsung")
+    
+    # Keep is_gyalsung for backward compatibility (can be removed after migration)
+    is_gyalsung = models.BooleanField(
+        default=False, 
+        help_text="Check if the question set is exclusively for Gyalsung users")
 
     def __str__(self):
         return self.name
+    
+    def save(self, *args, **kwargs):
+        # Auto-sync is_gyalsung with test_for for backward compatibility
+        self.is_gyalsung = (self.test_for == 'Gyalsung')
+        super().save(*args, **kwargs)
 
 
 class TestType(models.Model):
@@ -26,9 +44,17 @@ class TestType(models.Model):
         ('disabled', 'Disabled'),
     ]
     
+    TEST_FOR_CHOICES = [
+        ('HWSS', 'HWSS'),
+        ('Gyalsung', 'Gyalsung'),
+    ]
+    
     name = models.CharField(max_length=100)
     status = models.CharField(
         max_length=25, choices=STATUS_CHOICES, default='active')
+    test_for = models.CharField(
+        max_length=25, choices=TEST_FOR_CHOICES, default='HWSS',
+        help_text="Specify whether this test type is for HWSS or Gyalsung")
     question_sets = models.ManyToManyField(
         'QuestionSet', through='TestTypeQuestionSet', related_name='test_types')
 
@@ -37,33 +63,38 @@ class TestType(models.Model):
 
     def clean(self):
         super().clean()
-        # Validation for HWSS test type - should only have gyalsung question sets
-        if self.name == 'HWSS' and self.pk:
-            non_gyalsung_question_sets = self.question_sets.filter(is_gyalsung=False)
-            if non_gyalsung_question_sets.exists():
+        # Validation: test type should only have matching question sets
+        if self.pk:
+            mismatched_question_sets = self.question_sets.filter(
+                test_for__ne=self.test_for
+            ).exclude(test_for=self.test_for)
+            
+            if mismatched_question_sets.exists():
+                mismatched_names = ', '.join([qs.name for qs in mismatched_question_sets])
                 raise ValidationError(
-                    f"Test type 'HWSS' can only have Gyalsung question sets. "
-                    f"Found non-Gyalsung question sets: {', '.join([qs.name for qs in non_gyalsung_question_sets])}"
+                    f"Test type '{self.name}' (for {self.test_for}) can only have "
+                    f"question sets that are also for {self.test_for}. "
+                    f"Mismatched question sets: {mismatched_names}"
                 )
     
     def is_gyalsung_exclusive(self):
         """Check if this test type is exclusively for Gyalsung users"""
-        return self.name == 'HWSS'
+        return self.test_for == 'Gyalsung'
     
     def can_user_access(self, is_user_gyalsung=False):
         """
         Check if a user can access this test type based on their Gyalsung status
         
         Access Rules:
-        - Non-Gyalsung users: Can access ONLY HWSS (which contains non-Gyalsung questions)
-        - Gyalsung users: Can access ALL test types (including HWSS and Gyalsung-exclusive ones)
+        - Non-Gyalsung users: Can access ONLY HWSS test types
+        - Gyalsung users: Can access ALL test types (both HWSS and Gyalsung)
         """
         if is_user_gyalsung:
             # Gyalsung users can access ALL test types
             return True
         else:
-            # Non-Gyalsung users can ONLY access HWSS
-            return self.name == 'HWSS'
+            # Non-Gyalsung users can ONLY access HWSS test types
+            return self.test_for == 'HWSS'
 
 
 class Substance(models.Model):
@@ -145,12 +176,13 @@ class TestTypeQuestionSet(models.Model):
 
     def clean(self):
         super().clean()
-        # Validate HWSS test type can only have gyalsung question sets
-        if self.test_type.name == 'HWSS':
-            if self.question_set and not self.question_set.is_gyalsung:
+        # Validate that test_type and question_set have matching test_for values
+        if self.test_type and self.question_set:
+            if self.test_type.test_for != self.question_set.test_for:
                 raise ValidationError(
-                    f"Test type 'HWSS' can only have Gyalsung question sets. "
-                    f"'{self.question_set.name}' is not a Gyalsung question set."
+                    f"Test type '{self.test_type.name}' (for {self.test_type.test_for}) "
+                    f"can only have question sets that are also for {self.test_type.test_for}. "
+                    f"'{self.question_set.name}' is for {self.question_set.test_for}."
                 )
 
 
@@ -171,27 +203,31 @@ def create_answer_options(sender, instance, created, **kwargs):
 @receiver(pre_save, sender=TestTypeQuestionSet)
 def validate_testtype_questionset(sender, instance, **kwargs):
     """
-    Validate that HWSS test type can only have gyalsung question sets
+    Validate that test_type and question_set have matching test_for values
     """
-    if instance.test_type.name == 'HWSS':
-        if instance.question_set and not instance.question_set.is_gyalsung:
+    if instance.test_type and instance.question_set:
+        if instance.test_type.test_for != instance.question_set.test_for:
             raise ValidationError(
-                f"Test type 'HWSS' can only have Gyalsung question sets. "
-                f"'{instance.question_set.name}' is not a Gyalsung question set."
+                f"Test type '{instance.test_type.name}' (for {instance.test_type.test_for}) "
+                f"can only have question sets that are also for {instance.test_type.test_for}. "
+                f"'{instance.question_set.name}' is for {instance.question_set.test_for}."
             )
 
 
 @receiver(m2m_changed, sender=TestType.question_sets.through)
 def validate_testtype_question_sets(sender, instance, action, **kwargs):
     """
-    Validate ManyToMany changes for question_sets - HWSS specific validation
+    Validate ManyToMany changes for question_sets - matching test_for validation
     """
-    if action in ['pre_add'] and instance.name == 'HWSS':
-        # Check if any of the question sets being added are not gyalsung
+    if action in ['pre_add']:
+        # Check if any of the question sets being added have mismatched test_for
         question_sets = QuestionSet.objects.filter(pk__in=kwargs['pk_set'])
-        non_gyalsung_question_sets = question_sets.filter(is_gyalsung=False)
-        if non_gyalsung_question_sets.exists():
+        mismatched_question_sets = question_sets.exclude(test_for=instance.test_for)
+        
+        if mismatched_question_sets.exists():
+            mismatched_names = ', '.join([qs.name for qs in mismatched_question_sets])
             raise ValidationError(
-                f"Test type 'HWSS' can only have Gyalsung question sets. "
-                f"Attempting to add non-Gyalsung question sets: {', '.join([qs.name for qs in non_gyalsung_question_sets])}"
+                f"Test type '{instance.name}' (for {instance.test_for}) can only have "
+                f"question sets that are also for {instance.test_for}. "
+                f"Attempting to add mismatched question sets: {mismatched_names}"
             )
