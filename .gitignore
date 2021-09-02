@@ -1,56 +1,108 @@
-# Django
+# ------------------------
+# Python
+# ------------------------
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# ------------------------
+# Django / Project Files
+# ------------------------
+db.sqlite3
 *.log
 *.pot
 *.pyc
-__pycache__/
-local_settings.py
-db.sqlite3
+*.logfile
+logfile.log
+
+# Local Django runtime artifacts
 media/
 staticfiles/
+static/
 
-# Python
-*.pyc
-*.pyo
-*.pyd
-__pycache__/
-*.so
-.Python
-env/
+# Secret keys / Environment
+.env
+.env.*
+
+# Gunicorn
+gunicorn.pid
+gunicorn.log
+gunicorn.sock
+gunicorn.conf.py
+
+# ------------------------
+# Migrations (Optional)
+# ------------------------
+**/migrations/__pycache__/
+**/migrations/*.pyc
+# Uncomment below if you don’t version control migrations
+# **/migrations/*.py
+
+# ------------------------
+# Virtual Environments
+# ------------------------
 venv/
 ENV/
-env.bak/
-venv.bak/
+env/
 
-# IDE
+# ------------------------
+# Build & Packaging
+# ------------------------
+*.egg
+*.egg-info/
+dist/
+build/
+*.tar
+
+# ------------------------
+# Docker
+# ------------------------
+*.pid
+*.pid.lock
+*.sock
+__docker_cache__/
+Dockerfile
+*.dockerfile.backup
+docker-compose.yml
+
+# ------------------------
+# Nginx
+# ------------------------
+nginx.conf
+
+# ------------------------
+# Coverage / Testing
+# ------------------------
+.coverage
+htmlcov/
+.tox/
+.pytest_cache/
+nosetests.xml
+coverage.xml
+*.cover
+.cache/
+*.mocha.json
+
+# ------------------------
+# IDEs / Editors
+# ------------------------
 .vscode/
 .idea/
 *.swp
 *.swo
+*.code-workspace
+*.sublime-*
 
-# OS
+# ------------------------
+# OS-Specific
+# ------------------------
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
 Thumbs.db
+ehthumbs.db
 
-# Database
-*.db
-*.sqlite3
+# macOS system files
 
-# Logs
-*.log
-logs/
-
-# Environment variables
-.env
-.env.local
-.env.production
-
-# Coverage reports
-htmlcov/
-.coverage
-.coverage.*
-.coverage
+# ------------------------
+requirements.txt
+pyvenv.cfg
